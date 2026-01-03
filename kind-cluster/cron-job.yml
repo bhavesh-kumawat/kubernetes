@@ -1,0 +1,46 @@
+kind: CronJob
+apiVersion: batch/v1
+metadata:
+  name: minute-backup
+  namespace: nginx
+
+spec:
+  schedule: "*/1 * * * *" # Runs every minute
+  jobTemplate:
+    spec:
+      completions: 1
+      parallelism: 1
+      template:
+        metadata:
+          name: backup-job-pod
+          labels:
+            app: backup-task
+            
+        spec:
+          containers:
+            - name: backup-container
+              image: busybox:latest
+              command: 
+               - sh
+               - -c
+               - >
+                 echo "Backup started";
+                 mkdir -p /backups &&
+                 mkdir -p /demo-data &&
+                 cp -r /demo-data/ /backups/ &&
+                  echo "Backup completed";
+              volumeMounts:
+                - name: data-volume
+                  mountPath: /demo-data
+                - name: backup-volume
+                  mountPath: /backups
+          restartPolicy: OnFailure
+          volumes:
+            - name: data-volume
+              hostPath:
+               path: /demo-data
+               type: DirectoryOrCreate
+            - name: backup-volume
+              hostPath:
+               path: /backups
+               type: DirectoryOrCreate
